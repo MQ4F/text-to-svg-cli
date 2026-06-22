@@ -45,10 +45,14 @@ async function collectTexts() {
     validate: (value) => value.trim().length > 0 || "Text cannot be empty",
   });
 
-  return raw
-    .split(/[,\n]/)
-    .map((t) => t.trim().toUpperCase())
-    .filter((t) => t.length > 0);
+  return [
+    ...new Set(
+      raw
+        .split(/[,\n]/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0),
+    ),
+  ];
 }
 
 /**
@@ -68,8 +72,8 @@ function generateSvgFiles(texts, outputDir) {
   console.log("");
   for (let i = 0; i < texts.length; i++) {
     const text = texts[i];
-    const svg = textToSVG.getSVG(text, SVG_OPTIONS);
-    const filename = `${sanitizeFilename(text, i)}.svg`;
+    const svg = textToSVG.getSVG(text.toUpperCase(), SVG_OPTIONS);
+    const filename = `${sanitizeFilename(text.toLowerCase(), i)}.svg`;
     const outPath = join(outputDir, filename);
     writeFileSync(outPath, svg, "utf8");
     console.log(`  ✔ ${filename}  ${outPath}`);
