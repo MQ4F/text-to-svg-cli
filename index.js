@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 
-import { confirm, input } from "@inquirer/prompts";
+import { input } from "@inquirer/prompts";
 import TextToSVG from "text-to-svg";
 
 /** @typedef {{ fontSize: number, anchor: string, attributes: { fill: string, stroke: string } }} SvgOptions */
@@ -15,7 +15,7 @@ const SVG_OPTIONS = {
   attributes: { fill: "currentColor", stroke: "none" },
 };
 
-const FONT_PATTERN = /\.(ttf|otf|woff2?)$/i;
+const FONT_PATH = join(import.meta.dirname, "assets", "hasenfont.otf");
 
 /**
  * Sanitizes a text string into a safe filename (no extension).
@@ -35,37 +35,35 @@ function sanitizeFilename(text, index) {
 }
 
 /**
- * Collects one or more non-empty text strings from the user via interactive prompts.
- * Loops until the user declines to add another entry.
+ * Collects one or more non-empty text strings from a comma- or newline-separated prompt.
  *
  * @returns {Promise<string[]>} Array of at least one text string
  */
 async function collectTexts() {
-  const texts = await input({
-    message: `Textlist: `,
+  const raw = await input({
+    message: "Namen (mit Beistrich getrennt):",
     validate: (value) => value.trim().length > 0 || "Text cannot be empty",
   });
 
-  return texts
+  return raw
     .split(/[,\n]/)
-    .map((t) => t.trim())
+    .map((t) => t.trim().toUpperCase())
     .filter((t) => t.length > 0);
 }
 
 /**
- * Generates an SVG file for each provided text using the given font.
+ * Generates an SVG file for each provided text using the bundled font.
  * Files are written to the output directory as `<sanitized-text>.svg`.
  *
  * @param {string[]} texts - List of texts to render
- * @param {string} fontPath - Absolute path to the font file
  * @param {string} outputDir - Directory where SVG files will be written
  * @returns {void}
- * @throws {Error} If the font file cannot be loaded or SVG cannot be written
+ * @throws {Error} If the font cannot be loaded or a file cannot be written
  */
-function generateSvgFiles(texts, fontPath, outputDir) {
+function generateSvgFiles(texts, outputDir) {
   mkdirSync(outputDir, { recursive: true });
 
-  const textToSVG = TextToSVG.loadSync(fontPath);
+  const textToSVG = TextToSVG.loadSync(FONT_PATH);
 
   console.log("");
   for (let i = 0; i < texts.length; i++) {
@@ -80,41 +78,30 @@ function generateSvgFiles(texts, fontPath, outputDir) {
 
 /**
  * Entry point. Runs the interactive CLI:
- * 1. File picker to select a font
- * 2. Repeated text input prompts
- * 3. Output directory prompt
- * 4. SVG generation
+ * 1. Collect comma/newline-separated texts
+ * 2. Prompt for output directory
+ * 3. Render each text to SVG using the bundled font
  *
  * @returns {Promise<void>}
  */
 async function main() {
-  const { fileSelector } = await import("inquirer-file-selector");
-
-  console.log("\n  font-to-svg  convert text to SVG using any font\n");
-
-  const fontFile = await fileSelector({
-    message: "Select a font file:",
-    type: "file",
-    pageSize: 15,
-    filter: (file) => file.isDirectory || FONT_PATTERN.test(file.name),
-  });
-
-  const fontPath = fontFile.path;
-  console.log(`  Font: ${basename(fontPath)}\n`);
+  console.log("\n  Hasenparty Text Generator\n");
 
   const texts = await collectTexts();
 
   const outputDir = await input({
-    message: "Output directory:",
+    message: "Wo hi soi der spaß?:",
     default: process.cwd(),
   });
 
-  generateSvgFiles(texts, fontPath, outputDir);
+  generateSvgFiles(texts, outputDir);
 
-  console.log(`\n  Done! ${texts.length} SVG(s) written to ${outputDir}\n`);
+  console.log(
+    `\n  Fertig samma! ${texts.length} SVG(s) gspeichert unter ${outputDir}\n`,
+  );
 }
 
 main().catch((err) => {
-  console.error(`\n  Error: ${err.message}\n`);
+  console.error(`\n  Fehla: ${err.message}\n`);
   process.exit(1);
 });

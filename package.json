@@ -1,5 +1,5 @@
 {
-  "name": "text-to-svg-cli",
+  "name": "hasenparty-text",
   "version": "1.0.0",
   "description": "",
   "license": "MIT",
@@ -8,7 +8,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "build": "esbuild index.js --bundle --platform=node --format=cjs --outfile=dist/bundle.cjs",
+    "build": "esbuild index.js --bundle --platform=node --format=cjs --define:import.meta.dirname=__dirname --outfile=dist/bundle.cjs && xcopy /E /I /Y assets dist\\assets",
     "package": "pnpm run build && pkg ./dist/bundle.cjs --config package.json",
     "link": "pnpm link --global",
     "unlink": "pnpm uninstall --global font-to-svg",
@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@inquirer/prompts": "8.5.2",
-    "inquirer-file-selector": "1.0.1",
     "text-to-svg": "3.1.5"
   },
   "devDependencies": {
@@ -33,7 +32,9 @@
   },
   "pkg": {
     "outputPath": "./bin",
-    "compress": "Brotli",
+    "assets": [
+      "dist/assets/hasenfont.otf"
+    ],
     "targets": [
       "node22-win",
       "node22-macos",
